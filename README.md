@@ -1,6 +1,10 @@
-# Chrome Multi-Profile History Search (macOS)
+# Chrome History Scanner
 
 Zero-dependency Python 3 + Tkinter desktop utility that searches a keyword across every Google Chrome profile's browsing history (`Default`, `Profile 1`, `Profile 2`, `Guest Profile`, etc.) on macOS.
+
+Search locally using either an interactive desktop window or terminal output.
+By default, profiles are discovered in
+`~/Library/Application Support/Google/Chrome`.
 
 ## Features
 
@@ -43,6 +47,22 @@ No third-party Python packages are required. If Python reports
 `ModuleNotFoundError: No module named 'tkinter'`, install Tkinter support for
 your Python distribution before launching the application or running its tests.
 
+## Quick start
+
+Clone the repository and launch the application:
+
+```bash
+git clone https://github.com/FritzHeider/Chrome-History-Scanner.git
+cd Chrome-History-Scanner
+python3 chrome_history_search.py
+```
+
+Enter a keyword and click **Search**. Select a result to inspect its details,
+double-click it to open it in the matching Chrome profile, or use **Export CSV...**
+to save the displayed results.
+
+If access is denied, follow the macOS permission instructions below.
+
 ## Usage
 
 Run these commands from the directory containing `chrome_history_search.py`.
@@ -74,6 +94,40 @@ python3 chrome_history_search.py --chrome-dir "/path/to/Chrome"
 Select the parent directory containing profile folders such as `Default` and
 `Profile 1`, not a profile folder or an individual `History` file.
 In the GUI, **Choose Folder...** changes this directory.
+
+### Command-line options
+
+- `keyword`: optional query; quote multi-word queries in your shell.
+- `--cli`: print matches in the terminal instead of opening the GUI.
+- `--chrome-dir PATH`: use a different Chrome user data directory.
+- `--case-sensitive`: enable case-sensitive matching in CLI mode.
+- `--regex`: interpret the CLI query as a regular expression.
+- `--no-hidden`: exclude history records marked hidden in CLI mode.
+- `--limit N`: print at most N CLI matches; 0 means all matches. This limits
+  output, not the amount of history searched.
+- `-h`, `--help`: display the command-line help.
+
+For example:
+
+```bash
+python3 chrome_history_search.py "python documentation" --cli --limit 20
+python3 chrome_history_search.py 'github\.com/.+/cpython' --cli --regex
+python3 chrome_history_search.py --help
+```
+
+In GUI mode, configure matching with the window's checkboxes. The matching flags
+above apply to CLI searches; they do not initialize GUI checkboxes.
+
+### Search behavior
+
+- Non-regex queries require every term to match somewhere in the enabled fields.
+  Use double quotes within the query to group a phrase.
+- Matching is case-insensitive unless case sensitivity is enabled.
+- The GUI can search URL, title, and stored search terms independently.
+- Results are initially ordered by most recent visit, and timestamps use local
+  time.
+- An empty CLI query loads all matching history records. The GUI asks for
+  confirmation before searching with an empty keyword.
 
 ## macOS: Operation not permitted / PermissionError
 
@@ -138,3 +192,24 @@ python3 -m py_compile chrome_history_search.py test_chrome_history_search.py
 If no profiles are found without an access error, confirm the selected directory
 contains profile subfolders with `History` databases. An incorrect path or data
 without saved history is different from denied access.
+
+## Privacy and limitations
+
+- Searches query temporary local copies of history databases rather than
+  modifying Chrome's original history. Copying a live database is not an atomic
+  snapshot; concurrent Chrome writes can still cause a read failure.
+- The search itself does not upload history. Opening a result launches Chrome
+  or your default browser and may make network requests.
+- History and CSV exports may contain sensitive URLs, account emails, titles,
+  and search terms. Keep exports and database copies out of version control;
+  custom export filenames may need additional ignore rules.
+- Only history saved in the selected local profiles can be searched. This tool
+  does not recover deleted history or Incognito browsing sessions.
+- Tkinter is imported even in CLI mode, so the Python installation must include
+  it for either mode.
+
+## Project files
+
+- `chrome_history_search.py`: profile discovery, history queries, GUI, and CLI.
+- `test_chrome_history_search.py`: synthetic-database and permission-error tests.
+- `.gitignore`: local caches, environments, and default history-output exclusions.
